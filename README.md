@@ -15,6 +15,22 @@
 
 ![Mendly showing a successful Diana transaction with a different recipient and amount than the user expected](docs/transfer-comparison.png)
 
+## How it works
+
+```mermaid
+flowchart TD
+    User["Paste a transaction hash"] --> Lookup["Mendly validates the hash"]
+    Lookup -->|Valid hash| Diana["QoreChain SDK queries Diana REST"]
+    Lookup -->|Invalid hash| InputError["Show input guidance"]
+    Diana --> Result["Explain the observed outcome and show the evidence"]
+    Result -->|Confirmed single native QOR transfer| Compare["Compare intended recipient and amount in the browser"]
+    Result --> Report["Download an unsigned JSON report"]
+    Compare -->|Include comparison| Report
+    Wallet["Optional QoreX-approved testnet demo"] -->|Transaction hash| Lookup
+```
+
+QoreX handles signing for the optional demo. Public lookups and transfer comparisons run without a wallet connection.
+
 ## Try the comparison
 
 1. Open the live app and select **Try a real testnet example**.
