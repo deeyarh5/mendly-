@@ -12,7 +12,7 @@ From `apps/web`, run `npm ci`, `npm run dev` and `npm run build`. Node.js 20 or 
 
 ## Check a transaction
 
-Paste a native Diana transaction hash and choose **Check transaction**. For a live sample, choose **Try a real testnet example**. This uses transaction `F642F59F2A2FEDA2B3A61A3CF49F8B5F792D65985027997004FEBB22A6F42152` from the [official QoreChain MCP documentation](https://docs.qorechain.io/developer-tools/mcp/). It is a public example from QoreChain. Open **Technical details** to see the returned evidence, or **Download report** for an unsigned JSON snapshot.
+Paste a native Diana transaction hash and choose **Check transaction**. For a live sample, choose **Try a real testnet example**. This uses [Mendly's confirmed Diana demo transaction](../../README.md#verify-the-qorex-demo). Open **Technical details** for the chain evidence, or **Download report** for an unsigned JSON snapshot. A confirmed single native QOR send also supports comparing the intended recipient and amount against the chain record.
 
 Mendly uses `getTx(client.rest, hash)` with the SDK's Diana REST preset. It reports confirmation only when the response includes a matching hash, positive block height and execution code. A matching Diana not-found response leaves the outcome unknown. The hybrid verification label is based on the chain event and signature extension, as described in the [Hybrid Inspector tutorial](https://docs.qorechain.io/build-before-qday/workshop-1/apps/hybrid-inspector/).
 

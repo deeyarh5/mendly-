@@ -1,6 +1,6 @@
-import { createClient, getTx, QoreHttpError } from "@qorechain/sdk";
+import { createClient, getTx, isValidBech32, QoreHttpError } from "@qorechain/sdk";
 
-import { network, normalizeHash } from "./transaction";
+import { formatQor, network, normalizeHash, type IntentComparison, type NativeTransfer } from "./transaction";
 
 const rest = import.meta.env.VITE_QORE_REST_URL;
 const client = createClient({ network: "testnet", ...(rest ? { endpoints: { rest } } : {}) });
@@ -27,6 +27,7 @@ export interface Diagnostic {
   source: string;
   details: Detail[];
   activity?: string;
+  nativeTransfer?: NativeTransfer;
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -62,6 +63,7 @@ export async function diagnose(hash: string): Promise<Diagnostic> {
     const messageList = list(body.messages);
     const message = record(messageList[0]);
     let activity: string | undefined;
+    let nativeTransfer: NativeTransfer | undefined;
     if (messageList.length === 1 && message["@type"] === "/cosmos.bank.v1beta1.MsgSend") {
       const nativeAddress = /^qor1[023456789acdefghjklmnpqrstuvwxyz]{38}$/;
       for (const [label, value] of [["Sender", message.from_address], ["Recipient", message.to_address]] as const) {
@@ -73,9 +75,12 @@ export async function diagnose(hash: string): Promise<Diagnostic> {
       if (tx.code === 0) {
         activity = "This transaction transferred tokens between QoreChain addresses.";
         if (amounts.length === 1 && coin.denom === "uqor" && typeof coin.amount === "string" && /^\d{1,78}$/.test(coin.amount)) {
-          const micro = BigInt(coin.amount);
-          const fraction = String(micro % 1000000n).padStart(6, "0").replace(/0+$/, "");
-          const amount = `${micro / 1000000n}${fraction ? "." + fraction : ""} QOR`;
+          const amountUqor = BigInt(coin.amount).toString();
+          const amount = formatQor(amountUqor);
+          if (amountUqor !== "0" && typeof message.to_address === "string" &&
+              nativeAddress.test(message.to_address) && isValidBech32(message.to_address, "qor")) {
+            nativeTransfer = { recipient: message.to_address, amountUqor };
+          }
           details.push(["Transferred amount", amount]);
           activity = `This transaction transferred ${amount} on Diana.`;
         }
@@ -101,7 +106,7 @@ export async function diagnose(hash: string): Promise<Diagnostic> {
         /^[A-Za-z0-9+/]{6170}==$/.test(String(record(layers[0]).pqc_signature))) {
       details.push(["Hybrid signature", "Verified by Diana (on-chain event)"]);
     }
-    return { ...result(tx.code === 0 ? "success" : "failed", details), activity };
+    return { ...result(tx.code === 0 ? "success" : "failed", details), activity, nativeTransfer };
   } catch (error) {
     if (error instanceof QoreHttpError && error.status === 404) {
       try {
@@ -119,7 +124,7 @@ export async function diagnose(hash: string): Promise<Diagnostic> {
   }
 }
 
-export function exportReport(report: Diagnostic): void {
+export function exportReport(report: Diagnostic, comparison: IntentComparison | null): void {
   const contents = {
     transactionHash: report.hash,
     generatedAt: new Date().toISOString(),
@@ -132,6 +137,7 @@ export function exportReport(report: Diagnostic): void {
     activity: report.activity,
     nextStep: report.guidance,
     reportSignature: "Unsigned",
+    ...(comparison && report.nativeTransfer ? { intentComparison: { ...comparison, observed: report.nativeTransfer } } : {}),
   };
   const url = URL.createObjectURL(new Blob([JSON.stringify(contents, null, 2)], { type: "application/json" }));
   const link = document.createElement("a");

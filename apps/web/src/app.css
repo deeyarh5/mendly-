@@ -163,3 +163,17 @@ button:disabled { opacity: .65; cursor: wait; }
   .hero-art { display: none; }
   .result-empty { min-height: 172px !important; }
 }
+
+.intent-check { margin: 18px 0; padding: 16px; border: 1px solid #c5d9cc; border-radius: 12px; background: #fbfcf9; }
+.intent-check h3 { margin: 0; color: var(--forest); font-size: 21px; letter-spacing: -.03em; }
+.intent-check p { margin: 8px 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.intent-check form { display: grid; gap: 7px; margin-top: 14px; }
+.intent-check form label { margin: 0; }
+.intent-check form input { min-width: 0; width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid #acbfb2; border-radius: 8px; background: var(--paper); }
+.intent-check form button { justify-self: start; margin-top: 5px; }
+.intent-check p.error { color: #942f27; margin: 0; }
+.intent-result { margin-top: 14px; padding: 12px; border-radius: 8px; line-height: 1.45; }
+.intent-match { background: #e3f3e7; color: #195737; }
+.intent-mismatch { background: #f8efda; color: #684417; }
+.intent-result dl { margin-bottom: 0; }
+.intent-result dd { margin: 0 0 4px; }

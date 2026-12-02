@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { Wallet } from "./Wallet";
-import { exampleHash, network, normalizeHash } from "./transaction";
+import { exampleHash, network, normalizeHash, type IntentComparison } from "./transaction";
 import type { Diagnostic } from "./diagnostic";
 import "./app.css";
 
+const TransferComparison = lazy(async () => ({ default: (await import("./TransferComparison")).TransferComparison }));
 const NetworkTools = lazy(async () => ({ default: (await import("./NetworkTools")).NetworkTools }));
 
 const steps = [
@@ -16,6 +17,7 @@ export function App(): JSX.Element {
   const [hash, setHash] = useState("");
   const [invalid, setInvalid] = useState(false);
   const [report, setReport] = useState<Diagnostic | null>(null);
+  const [comparison, setComparison] = useState<IntentComparison | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [walletHash, setWalletHash] = useState<string | null>(null);
@@ -36,6 +38,7 @@ export function App(): JSX.Element {
     const normalized = normalizeHash(input);
     setInvalid(!normalized);
     setReport(null);
+    setComparison(null);
     setLoadError(false);
     if (!normalized) return;
     setHash(normalized);
@@ -92,7 +95,7 @@ export function App(): JSX.Element {
                 <input
                   id="tx-hash"
                   value={hash}
-                  onChange={(event) => { setHash(event.target.value); setInvalid(false); setReport(null); setLoadError(false); }}
+                  onChange={(event) => { setHash(event.target.value); setInvalid(false); setReport(null); setComparison(null); setLoadError(false); }}
                   placeholder="Paste your transaction hash"
                   autoComplete="off"
                   autoCapitalize="none"
@@ -137,9 +140,14 @@ export function App(): JSX.Element {
                 <p>{report.explanation}</p>
                 {report.activity && <p className="activity">{report.activity}</p>}
               </div>
-              <button className="secondary" type="button" onClick={async () => (await import("./diagnostic")).exportReport(report)}>Download report</button>
+              <button className="secondary" type="button" onClick={async () => (await import("./diagnostic")).exportReport(report, comparison)}>Download report</button>
             </div>
             <div className="next-step"><strong>What to do next</strong><p>{report.guidance}</p></div>
+            {report.nativeTransfer && (
+              <Suspense fallback={<p role="status">Loading transfer comparison…</p>}>
+                <TransferComparison transfer={report.nativeTransfer} comparison={comparison} onCompare={setComparison} />
+              </Suspense>
+            )}
             <details>
               <summary>Technical details</summary>
               <dl>
@@ -149,7 +157,7 @@ export function App(): JSX.Element {
                 {report.details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
               </dl>
             </details>
-            {report.hash === exampleHash && <p className="field-help">Example from the <a href="https://docs.qorechain.io/developer-tools/mcp/" target="_blank" rel="noreferrer">QoreChain documentation</a>.</p>}
+            {report.hash === exampleHash && <p className="field-help">This is Mendly’s verified QoreX demo transaction.</p>}
           </section>
         )}
 
