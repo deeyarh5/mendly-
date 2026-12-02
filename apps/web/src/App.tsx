@@ -62,7 +62,6 @@ export function App(): JSX.Element {
       <header className="site-header page-width">
         <a className="wordmark" href="#" aria-label="Mendly home"><img src="/mendly-mark.svg" alt="" />mendly</a>
         <nav aria-label="Main navigation">
-          <a href="#checker">Check a transaction</a>
           <a className="nav-help" href="#how-it-works">How it works</a>
           <a className="nav-network" href="#network" onClick={() => { if (networkPanel.current) networkPanel.current.open = true; }}><span className="network-dot" /> Diana testnet</a>
         </nav>
